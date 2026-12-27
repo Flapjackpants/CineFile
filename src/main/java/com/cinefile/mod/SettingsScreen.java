@@ -190,12 +190,12 @@ public class SettingsScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float a) {
+        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
             g.text(SettingsScreen.this.font, this.label, this.getContentX(), this.getContentYMiddle() - 4, 0xFFFFFFFF);
             if (this.widget != null) {
                 this.widget.setX(this.getContentRight() - WIDGET_WIDTH);
                 this.widget.setY(this.getContentY());
-                this.widget.extractRenderState(g, mouseX, mouseY, a);
+                this.widget.extractRenderState(g);
             }
         }
 
