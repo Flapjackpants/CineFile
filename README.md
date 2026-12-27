@@ -6,11 +6,11 @@ The mod source, Gradle build, and Java tests live in [`fabric/`](fabric/).
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4 or 26.4.1
 - Java 25
-- Fabric Loader 0.19.5 or newer
+- Fabric Loader 0.20.1 or newer
 - Fabric API
-- Flashback 0.43.6 or newer 0.43.x
+- Flashback 0.50.x
 - Mod Menu
 
 ## Build and install
