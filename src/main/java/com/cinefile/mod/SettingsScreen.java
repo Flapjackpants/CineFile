@@ -69,6 +69,18 @@ public class SettingsScreen extends Screen {
         l.toggle("Screenshot review", c.visualReview, v -> c.visualReview = v,
             "Sends screenshots of your world to the API provider");
 
+        l.header("MCP server");
+        l.toggle("Let an MCP client direct", c.mcpEnabled, v -> c.mcpEnabled = v,
+            "Lets a client on this computer, such as Claude Code, preview and place shots in the open replay. It receives shot data and screenshots of your world");
+        l.number("Port", () -> c.mcpPort, v -> c.mcpPort = (int) Math.round(v));
+        Button copy = l.add("Claude Code setup", Button.builder(Component.literal("Copy command"), b -> {
+            c.clamp();
+            if (c.mcpToken.isBlank()) c.mcpToken = McpController.newToken();
+            this.minecraft.keyboardHandler.setClipboard(McpController.setupCommand(c));
+            b.setMessage(Component.literal("Copied"));
+        }).build());
+        copy.setTooltip(Tooltip.create(Component.literal("Run it once in a terminal. It contains a private token, so don't share it")));
+
         l.header("Shots");
         l.text("Project description", c.project, 1000, v -> c.project = v);
         l.number("Clip length (s)", () -> c.clipLengthS, v -> c.clipLengthS = v);
@@ -120,6 +132,7 @@ public class SettingsScreen extends Screen {
             // never log the config itself: it holds the API key
             CineFileClient.LOGGER.warn("Unable to save CineFile settings: {}", e.toString());
         }
+        McpController.apply();
         this.minecraft.gui.setScreen(this.parent);
     }
 

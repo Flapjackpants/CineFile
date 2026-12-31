@@ -3,6 +3,7 @@ package com.cinefile.mod;
 import com.cinefile.core.CineFileConfig;
 import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
@@ -23,7 +24,12 @@ public class CineFileClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = CineFileConfig.load(configPath());
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> AutoCreateController.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            AutoCreateController.tick();
+            McpController.tick();
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> McpController.stop());
+        McpController.apply();
         CutSoundMute.register();
     }
 }

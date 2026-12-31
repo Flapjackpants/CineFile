@@ -42,7 +42,7 @@ public final class AutoCreateController {
     }
 
     public static void start(double budgetUsd) {
-        if (isRunning() || Flashback.isExporting()) return;
+        if (isRunning() || McpController.isBusy() || Flashback.isExporting()) return;
         ReplayServer s = Flashback.getReplayServer();
         EditorState e = EditorStateManager.getCurrent();
         if (s == null || e == null) return;

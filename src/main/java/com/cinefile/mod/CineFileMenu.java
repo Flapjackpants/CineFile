@@ -25,7 +25,7 @@ public final class CineFileMenu {
     private CineFileMenu() {}
 
     public static boolean cutEnabled() {
-        return !AutoCreateController.isRunning() && !Flashback.isExporting();
+        return !AutoCreateController.isRunning() && !McpController.isBusy() && !Flashback.isExporting();
     }
 
     public static void requestCut() {
@@ -57,16 +57,21 @@ public final class CineFileMenu {
         }
 
         ImGui.separator();
-        boolean running = AutoCreateController.isRunning();
-        if (running) {
+        boolean auto = AutoCreateController.isRunning();
+        boolean running = auto || McpController.isBusy();
+        if (auto) {
             if (ImGui.menuItem(AutoCreateController.progressLabel() + "###CineFileAuto")) AutoCreateController.cancel();
             ImGui.textDisabled(AutoCreateController.statusLine());
+        } else if (running) {
+            if (ImGui.menuItem("Cancel###CineFileAuto")) McpController.cancel();
+            ImGui.textDisabled(McpController.statusLine());
         } else if (ImGui.menuItem("Auto Create##CineFile", "", false, !Flashback.isExporting())) {
             CineFileConfig cfg = CineFileClient.config();
             costEstimate = CostEstimate.of(cfg);
             budget.set(cfg.maxAiUsd);
             openAutoDialog = true;
         }
+        if (McpController.error() != null) ImGui.textDisabled(McpController.error());
         if (ImGui.menuItem("Cut##CineFile", "", false, cutEnabled())) ImGui.openPopup("###CineFileCutMenu");
         float x0 = ImGui.getItemRectMinX(), y1 = ImGui.getItemRectMaxY();
         ImGui.setNextWindowPos(x0, y1);
