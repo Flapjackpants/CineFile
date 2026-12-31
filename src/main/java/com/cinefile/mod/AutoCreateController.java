@@ -52,7 +52,11 @@ public final class AutoCreateController {
         ai = cfg.apiKey.isBlank() ? null : new AiClient(cfg.apiKey, cfg.baseUrl, cfg.model, Math.max(0, budgetUsd), cfg.think);
         parseCancelled = false;
         driver = null;
-        double teleport = cfg.teleportBlocks;
+        parse = parseReplay(s, cfg.teleportBlocks);
+    }
+
+    /** Reads the open replay on a worker thread. */
+    static CompletableFuture<Trajectory> parseReplay(ReplayServer s, double teleport) {
         FsReplayFiles files = new FsReplayFiles(((ReplayServerAccessor) s).cinefile$fileSystem());
         PlayerPacketIds ids;
         try {
@@ -62,7 +66,7 @@ public final class AutoCreateController {
             ids = null;
         }
         PlayerPacketIds parseIds = ids;
-        parse = CompletableFuture.supplyAsync(() -> {
+        return CompletableFuture.supplyAsync(() -> {
             try {
                 return ReplayParser.parse(files, teleport, parseIds);
             } catch (java.io.IOException ex) {

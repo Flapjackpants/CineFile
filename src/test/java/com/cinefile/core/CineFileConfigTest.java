@@ -146,10 +146,23 @@ class CineFileConfigTest {
     }
 
     @Test
-    void toStringOmitsApiKey() {
+    void mcpIsOffForOldConfigsAndPortIsClamped() throws Exception {
+        CineFileConfig old = CineFileConfig.load(write("{\"apiKey\":\"k\"}"));
+        assertFalse(old.mcpEnabled);
+        assertEquals(28461, old.mcpPort);
+        assertEquals("", old.mcpToken);
+        CineFileConfig c = CineFileConfig.load(write("{\"mcpEnabled\":true,\"mcpPort\":80,\"mcpToken\":null}"));
+        assertTrue(c.mcpEnabled);
+        assertEquals(1024, c.mcpPort);
+        assertEquals("", c.mcpToken);
+    }
+
+    @Test
+    void toStringOmitsSecrets() {
         CineFileConfig c = new CineFileConfig();
         c.apiKey = "sk-secret";
-        assertFalse(c.toString().contains("sk-secret"));
+        c.mcpToken = "tok-secret";
+        assertFalse(c.toString().contains("secret"));
     }
 
     @Test

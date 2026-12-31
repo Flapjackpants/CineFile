@@ -25,6 +25,9 @@ public final class CineFileConfig {
     public GapFill gapFill = GapFill.CUT;
     public FocusLevel focusLevel = FocusLevel.AUTO;
     public String focusPlayer = "auto";
+    public boolean mcpEnabled = false;
+    public int mcpPort = 28461;
+    public String mcpToken = "";
 
     private static final Logger LOGGER = LoggerFactory.getLogger("cinefile");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -71,6 +74,7 @@ public final class CineFileConfig {
         if (baseUrl == null) baseUrl = d.baseUrl;
         if (model == null) model = d.model;
         if (project == null) project = d.project;
+        if (mcpToken == null) mcpToken = d.mcpToken;
         if (styleId == null || !STYLES.contains(styleId)) styleId = d.styleId;
         if (gapFill == null) gapFill = d.gapFill;
         if (focusLevel == null) focusLevel = d.focusLevel;
@@ -87,6 +91,7 @@ public final class CineFileConfig {
         tries = Math.clamp(tries, 1, 50);
         checkEveryTicks = Math.clamp(checkEveryTicks, 1, 200);
         cutLengthTicks = Math.clamp(cutLengthTicks, 0, 200);
+        mcpPort = Math.clamp(mcpPort, 1024, 65535);
     }
 
     @Override

@@ -49,14 +49,12 @@ public final class AutoCreateJob {
     private int sliceI, slicePos, sliceTried, fillPos, fillTried;
     // current attempt
     private Window cur;
-    private int variant, revI, revPhase, settle, attempt;
+    private int variant;
     private Object handle;
     private ClipVerifier verifier;
     private CameraClip shortened;
     private int shortens;
-    private List<byte[]> frames;
-    private volatile byte[] png;
-    private volatile boolean pngDone;
+    private FrameCapture capture;
 
     public AutoCreateJob(ReplayDriver d, Trajectory t, CineFileConfig cfg, ShotAi aiOrNull) {
         this.d = d;
@@ -81,7 +79,7 @@ public final class AutoCreateJob {
     public int placed() { return placed.size(); }
     public int target() { return target; }
 
-    private static boolean overlaps(int t0, int t1, int a, int b) {
+    static boolean overlaps(int t0, int t1, int a, int b) {
         return !(t1 < a || t0 > b);
     }
 
@@ -145,9 +143,7 @@ public final class AutoCreateJob {
                 if (v == null) return;
                 if (v != Verdict.OK) reject(v);
                 else if (cfg.visualReview && ai != null && ai.enabled()) {
-                    frames = new ArrayList<>();
-                    revI = 0;
-                    revPhase = 0;
+                    capture = FrameCapture.of(clip());
                     state = State.REVIEW;
                     d.status("Reviewing screenshots");
                 } else commit(clip());
@@ -301,61 +297,37 @@ public final class AutoCreateJob {
     }
 
     private void review() {
-        CameraClip k = clip();
-        int tick = new int[] {k.startTick(), (k.startTick() + k.endTick()) / 2, k.endTick()}[revI];
-        switch (revPhase) {
-            case 0 -> {
-                d.seek(tick);
-                revPhase = 1;
-            }
-            case 1 -> {
-                if (d.atTick(tick)) {
-                    revPhase = 2;
-                    settle = 0;
-                }
-            }
-            case 2 -> {
-                if (++settle >= 2) {
-                    pngDone = false;
-                    png = null;
-                    d.capture(b -> {
-                        png = b;
-                        pngDone = true;
-                    });
-                    revPhase = 3;
-                }
-            }
-            default -> {
-                if (!pngDone) return;
-                if (png == null) {
-                    commit(k); // a failed screenshot skips the review
-                    return;
-                }
-                frames.add(png);
-                revI++;
-                revPhase = 0;
-                if (revI == 3) {
-                    reviewF = ai.reviewClip(frames, cfg.project);
-                    state = State.AI_REVIEW;
+        if (!capture.step(d)) return;
+        if (capture.frames() == null) {
+            commit(clip()); // a failed screenshot skips the review
+            return;
+        }
+        reviewF = ai.reviewClip(capture.frames(), cfg.project);
+        state = State.AI_REVIEW;
+    }
+
+    /** Fills gaps between the clips where nothing else sits and sets the export range; returns the gaps filled. */
+    static int finishScene(ReplayDriver d, List<CameraClip> clips, List<int[]> occupied, CineFileConfig.GapFill fill) {
+        List<CameraClip> o = new ArrayList<>(clips);
+        o.sort(Comparator.comparingInt(CameraClip::startTick));
+        int gaps = 0;
+        if (fill != CineFileConfig.GapFill.NONE) {
+            for (int i = 0; i + 1 < o.size(); i++) {
+                int g0 = o.get(i).endTick(), g1 = o.get(i + 1).startTick();
+                if (g1 - g0 >= 5 && occupied.stream().noneMatch(r -> overlaps(g0, g1, r[0], r[1]))) {
+                    d.addGap(g0, g1);
+                    gaps++;
                 }
             }
         }
+        int first = o.get(0).startTick();
+        d.setExportRange(first, o.get(o.size() - 1).endTick());
+        d.seek(first);
+        return gaps;
     }
 
     private void finish() {
-        if (!cancelled && !placed.isEmpty()) {
-            List<CameraClip> o = new ArrayList<>(placed);
-            o.sort(Comparator.comparingInt(CameraClip::startTick));
-            if (cfg.gapFill != CineFileConfig.GapFill.NONE) {
-                for (int i = 0; i + 1 < o.size(); i++) {
-                    int g0 = o.get(i).endTick(), g1 = o.get(i + 1).startTick();
-                    if (g1 - g0 >= 5 && occupied.stream().noneMatch(r -> overlaps(g0, g1, r[0], r[1]))) d.addGap(g0, g1);
-                }
-            }
-            int first = o.get(0).startTick();
-            d.setExportRange(first, o.get(o.size() - 1).endTick());
-            d.seek(first);
-        }
+        if (!cancelled && !placed.isEmpty()) finishScene(d, placed, occupied, cfg.gapFill);
         d.status(error != null ? error : "Placed " + placed.size() + "/" + target);
         result = new Result(placed.size(), target, Map.copyOf(rejected), cancelled, error, 0.0);
         done = true;
